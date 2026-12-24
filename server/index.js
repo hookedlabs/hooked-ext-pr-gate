@@ -1,26 +1,19 @@
 /*
- * The extension's lifecycle (all optional). hooked calls start() when the extension is switched
- * on, stop() when it is switched off, updated or removed: stop() must undo what start() did
- * (timers, watchers, child processes). available() hides the extension where it cannot run.
+ * The PR approval gate's lifecycle: while `prGate` is on, sessions launched afterwards get these
+ * instructions appended to the hooked MCP server's (lifecycle `instructions`, decided at launch),
+ * along with the request_pr_approval tool (tools.cjs). The text is part of their prompt prefix:
+ * changing a byte changes it.
  */
-import { createStore } from './store.js';
-
-let timer = null;
+export const PR_GATE_INSTRUCTIONS =
+  'Never open a pull request (`gh pr create`) before the user approved it with the `request_pr_approval` tool. ' +
+  'A "yes" in the chat is not enough: several sessions run in parallel, and the approval card is where the user ' +
+  'checks the repo, the branch and the changes. Push the branch first, then call the tool with the title and the ' +
+  'full description you would open. It waits for the decision, and its answer says what to do: open the PR with ' +
+  'the title and body it returns (the user may have edited them), open it as a draft, or open nothing. Showing a ' +
+  'draft description the user only asked to see needs no approval.';
 
 export default {
-  start(ctx) {
-    ctx.log('started');
-    // The count next to the page: how many notes there are.
-    ctx.setBadge?.({ count: createStore(ctx.hookedDir).read().length });
-    // Background work goes here. Keep it cheap: it runs inside hooked.
-    timer = setInterval(() => {}, 60_000);
-    timer.unref();
-  },
-  stop() {
-    clearInterval(timer);
-    timer = null;
-  },
-  available() {
-    return true;
+  instructions(settings) {
+    return settings.prGate ? PR_GATE_INSTRUCTIONS : null;
   },
 };
